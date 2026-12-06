@@ -42,6 +42,14 @@ RUN \
   for SCRIPT in $INST_SCRIPTS; do \
     bash ${INST_DIR}${SCRIPT} || exit 1; \
   done && \
+  mkdir -p /tmp && \
+  GAMEPAD_TOOL_URL="$(curl -fsSL https://api.github.com/repos/General-Arcade/sdl2-gamepad-tool/releases/latest | python3 -c 'import json,sys; print(next(a["browser_download_url"] for a in json.load(sys.stdin)["assets"] if a["name"].endswith("-Linux.deb")))')" && \
+  curl -fsSL "${GAMEPAD_TOOL_URL}" -o /tmp/gamepad-tool.deb && \
+  dpkg --remove gamepadtool && \
+  apt-get install -y /tmp/gamepad-tool.deb && \
+  rm -f /tmp/gamepad-tool.deb && \
+  apt-get update && \
+  apt-get upgrade -y && \
   $STARTUPDIR/set_user_permission.sh $HOME && \
   rm -f /etc/X11/xinit/Xclients && \
   chown 1000:0 $HOME && \
@@ -55,3 +63,18 @@ WORKDIR $HOME
 USER 1000
 
 CMD ["--tail-log"]
+
+# Trust XFCE desktop launchers after the profile has been copied to kasm-user.
+# Keep this integration at the end so prior application and package layers stay cached.
+USER root
+COPY ./scripts/resolute-desktop-dind/trust_desktop_launchers.sh /usr/local/bin/trust_desktop_launchers.sh
+RUN chmod 755 /usr/local/bin/trust_desktop_launchers.sh && \
+    if [ -d /home/kasm-default-profile/.cache ]; then \
+      chown -R 1000:0 /home/kasm-default-profile/.cache && \
+      chmod -R u+rwX /home/kasm-default-profile/.cache; \
+    fi && \
+    sed -i '/^exec "\$@"$/i /usr/local/bin/trust_desktop_launchers.sh' \
+      /dockerstartup/kasm_default_profile.sh && \
+    grep -q '^/usr/local/bin/trust_desktop_launchers.sh$' \
+      /dockerstartup/kasm_default_profile.sh
+USER 1000

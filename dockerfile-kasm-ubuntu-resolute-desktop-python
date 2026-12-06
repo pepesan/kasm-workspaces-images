@@ -35,11 +35,6 @@ RUN \
   chown -R 1000:0 /home/kasm-user && \
   rm -Rf ${INST_DIR}
 
-# Run upgrades
-RUN \
-    apt update && \
-    apt upgrade -y
-
 # Instalar Firefox desde repositorio oficial Mozilla (no snap)
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
@@ -144,9 +139,18 @@ RUN printf '[program:mariadb]\ncommand=/usr/bin/mysqld_safe\nautostart=true\naut
     > /etc/supervisor/conf.d/mariadb.conf
 # ==============================
 
-# ====== CLEANUP ======
-RUN apt-get clean && \
+# Actualizar al final todos los paquetes APT instalados en la imagen.
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# Registrar las versiones efectivamente incluidas y los HEAD de los ejemplos.
+RUN python3 --version && \
+    dpkg-query -W -f='${Package} ${Version}\n' google-chrome-stable firefox code && \
+    uv --version && \
+    git -c safe.directory=/home/kasm-default-profile/ejemplos-python -C /home/kasm-default-profile/ejemplos-python rev-parse HEAD && \
+    git -c safe.directory=/home/kasm-default-profile/machine-learning-python -C /home/kasm-default-profile/machine-learning-python rev-parse HEAD
 # =====================
 
 ### ====== CONTRASEÑA PERSONALIZADA ======
@@ -165,3 +169,18 @@ WORKDIR $HOME
 USER 1000
 
 CMD ["--tail-log"]
+
+# Trust XFCE desktop launchers after the profile has been copied to kasm-user.
+# Keep this integration at the end so prior application and package layers stay cached.
+USER root
+COPY ./scripts/resolute-desktop-dind/trust_desktop_launchers.sh /usr/local/bin/trust_desktop_launchers.sh
+RUN chmod 755 /usr/local/bin/trust_desktop_launchers.sh && \
+    if [ -d /home/kasm-default-profile/.cache ]; then \
+      chown -R 1000:0 /home/kasm-default-profile/.cache && \
+      chmod -R u+rwX /home/kasm-default-profile/.cache; \
+    fi && \
+    sed -i '/^exec "\$@"$/i /usr/local/bin/trust_desktop_launchers.sh' \
+      /dockerstartup/kasm_default_profile.sh && \
+    grep -q '^/usr/local/bin/trust_desktop_launchers.sh$' \
+      /dockerstartup/kasm_default_profile.sh
+USER 1000

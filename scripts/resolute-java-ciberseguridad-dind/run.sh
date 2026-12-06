@@ -7,7 +7,7 @@ set -e
 # ============================================
 DOCKER_USER="pepesan"
 IMAGE_NAME="${DOCKER_USER}/mi-ubuntu-resolute-kasm-java-ciberseguridad-dind"
-IMAGE_TAG="1.5"
+IMAGE_TAG="1.8"
 VNC_PASSWORD="sta3war2"
 PORT=6910
 CONTAINER_NAME="kasm-resolute-java-ciberseguridad-dind-test"

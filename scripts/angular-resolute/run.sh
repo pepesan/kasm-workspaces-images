@@ -2,7 +2,7 @@
 set -euo pipefail
 
 IMAGE_NAME="pepesan/mi-ubuntu-resolute-kasm-angular"
-IMAGE_TAG="1.2"
+IMAGE_TAG="1.4"
 VNC_PASSWORD="${KASM_USER_PASSWORD:-sta3war2}"
 PORT="${PORT:-6922}"
 CONTAINER_NAME="kasm-angular-resolute-test"

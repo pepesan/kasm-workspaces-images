@@ -3,7 +3,7 @@ set -euo pipefail
 
 DOCKER_USER="pepesan"
 IMAGE_NAME="${DOCKER_USER}/mi-ubuntu-resolute-kasm-ansible-dind"
-IMAGE_TAG="1.4"
+IMAGE_TAG="1.5"
 VNC_PASSWORD="${KASM_USER_PASSWORD:-ansiblelab}"
 PORT="6921"
 CONTAINER_NAME="kasm-ansible-resolute-dind-test"

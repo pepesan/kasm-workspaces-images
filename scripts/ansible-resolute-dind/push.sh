@@ -3,7 +3,7 @@ set -euo pipefail
 
 DOCKER_USER="pepesan"
 IMAGE_NAME="${DOCKER_USER}/mi-ubuntu-resolute-kasm-ansible-dind"
-IMAGE_TAG="1.4"
+IMAGE_TAG="1.5"
 
 if ! docker image inspect "${IMAGE_NAME}:${IMAGE_TAG}" &>/dev/null; then
   echo "Imagen no encontrada: ${IMAGE_NAME}:${IMAGE_TAG}" >&2

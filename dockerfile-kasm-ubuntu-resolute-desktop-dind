@@ -64,9 +64,63 @@ RUN \
   chown -R 1000:0 /home/kasm-user && \
   rm -Rf ${INST_DIR}
 
+# El instalador compartido usa un paquete antiguo de Gamepad Tool. En esta
+# imagen se reemplaza por el .deb del release más reciente del proyecto.
+RUN RELEASE="$(curl -fsSL https://api.github.com/repos/General-Arcade/sdl2-gamepad-tool/releases/latest)" && \
+    TAG="$(printf '%s' "$RELEASE" | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')" && \
+    VERSION="${TAG#v}" && \
+    curl -fsSL "https://github.com/General-Arcade/sdl2-gamepad-tool/releases/download/${TAG}/gamepad-tool-${VERSION}-Linux.deb" \
+      -o /tmp/gamepad-tool.deb && \
+    apt-get remove -y gamepadtool && \
+    apt-get install -y /tmp/gamepad-tool.deb && \
+    dpkg-query -W -f='Installed Gamepad Tool ${Version}\n' gamepad-tool && \
+    rm -f /tmp/gamepad-tool.deb
+
+# Instalar la última versión estable de IntelliJ IDEA desde JetBrains y
+# comprobar el SHA256 publicado por el propio proyecto.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates curl python3 tar && \
+    META="$(curl -fsSL 'https://data.services.jetbrains.com/products/releases?code=IIU&latest=true&type=release')" && \
+    VERSION="$(printf '%s' "$META" | python3 -c 'import json,sys; print(json.load(sys.stdin)["IIU"][0]["version"])')" && \
+    DOWNLOAD_URL="$(printf '%s' "$META" | python3 -c 'import json,sys; print(json.load(sys.stdin)["IIU"][0]["downloads"]["linux"]["link"])')" && \
+    CHECKSUM_URL="$(printf '%s' "$META" | python3 -c 'import json,sys; print(json.load(sys.stdin)["IIU"][0]["downloads"]["linux"]["checksumLink"])')" && \
+    curl -fsSL "$DOWNLOAD_URL" -o /tmp/intellij.tar.gz && \
+    EXPECTED_SHA256="$(curl -fsSL "$CHECKSUM_URL" | awk '{print $1}')" && \
+    echo "${EXPECTED_SHA256}  /tmp/intellij.tar.gz" | sha256sum -c - && \
+    tar -xzf /tmp/intellij.tar.gz -C /opt && \
+    mv /opt/idea-* /opt/intellij && \
+    ln -s /opt/intellij/bin/idea.sh /usr/local/bin/idea && \
+    mkdir -p /home/kasm-default-profile/Desktop && \
+    printf '[Desktop Entry]\nVersion=1.0\nType=Application\nName=IntelliJ IDEA\nExec=/opt/intellij/bin/idea.sh\nIcon=/opt/intellij/bin/idea.png\nTerminal=false\nCategories=Development;IDE;\n' \
+      > /home/kasm-default-profile/Desktop/intellij.desktop && \
+    chmod +x /home/kasm-default-profile/Desktop/intellij.desktop && \
+    chown -R 1000:0 /opt/intellij /home/kasm-default-profile/Desktop && \
+    rm -f /tmp/intellij.tar.gz && \
+    echo "Installed IntelliJ IDEA ${VERSION}"
+
+# Actualizar al final todos los paquetes de Ubuntu y de los repositorios
+# oficiales añadidos por los instaladores (Chrome, Docker, Signal, etc.).
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# El menú de aplicaciones y el acceso directo deben invocar el binario real
+# de Firefox. Así la imagen falla durante la build si el paquete no lo dejó.
+RUN FIREFOX_BIN="$(command -v firefox)" && \
+    test -x "$FIREFOX_BIN" && \
+    DESKTOP_FILES="$(find /usr/share/applications /home/kasm-default-profile/Desktop -maxdepth 1 -type f -name '*firefox*.desktop' -print)" && \
+    test -n "$DESKTOP_FILES" && \
+    for DESKTOP_FILE in $DESKTOP_FILES; do \
+      sed -i "s|^Exec=firefox|Exec=${FIREFOX_BIN}|" "$DESKTOP_FILE"; \
+    done && \
+    ! grep -h '^Exec=firefox' $DESKTOP_FILES && \
+    grep -h '^Exec=/.*firefox' $DESKTOP_FILES
+
 # Clonar repositorio de ejemplos docker-twitch (git ya lo instala install_tools_deluxe.sh)
 RUN git clone https://github.com/pepesan/docker-twitch.git \
     /home/kasm-default-profile/docker-twitch && \
+    git -C /home/kasm-default-profile/docker-twitch rev-parse HEAD && \
     chown -R 1000:0 /home/kasm-default-profile/docker-twitch
 
 # Script de lanzamiento de laboratorios docker-twitch: hace "git pull" del
@@ -91,6 +145,23 @@ RUN mkdir -p /home/kasm-default-profile/Desktop && \
 # Userspace Runtime
 ENV HOME /home/kasm-user
 WORKDIR $HOME
-USER 1000
+USER root
 
+# Mark the image-provided desktop launchers trusted after the default profile
+# has been copied into the runtime user's Desktop. Xfce stores this trust as
+# GVFS metadata for the final path, so it must be written at container startup.
+COPY ./scripts/resolute-desktop-dind/trust_desktop_launchers.sh /usr/local/bin/trust_desktop_launchers.sh
+RUN chmod 755 /usr/local/bin/trust_desktop_launchers.sh && \
+    if [ -d /home/kasm-default-profile/.cache ]; then \
+      chown -R 1000:0 /home/kasm-default-profile/.cache && \
+      chmod -R u+rwX /home/kasm-default-profile/.cache; \
+    fi && \
+    sed -i '/^exec "\$@"$/i /usr/local/bin/trust_desktop_launchers.sh' \
+      /dockerstartup/kasm_default_profile.sh && \
+    grep -q '^/usr/local/bin/trust_desktop_launchers.sh$' \
+      /dockerstartup/kasm_default_profile.sh && \
+    sed -i '/^# Mount \/tmp (conditionally)$/,/^fi$/d' /usr/local/bin/dind && \
+    ! grep -q 'mount -t tmpfs none /tmp' /usr/local/bin/dind
+
+USER 1000
 CMD ["--tail-log"]

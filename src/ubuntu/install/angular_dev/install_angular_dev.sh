@@ -3,8 +3,7 @@ set -euo pipefail
 
 PROFILE_HOME=/home/kasm-default-profile
 NVM_DIR="$PROFILE_HOME/.nvm"
-: "${NVM_VERSION:=0.40.3}"
-: "${NODE_VERSION:=26}"
+: "${NODE_VERSION:=node}"
 : "${PNPM_VERSION:=latest}"
 : "${BUN_VERSION:=latest}"
 : "${DENO_VERSION:=latest}"
@@ -15,6 +14,10 @@ if ! command -v curl >/dev/null 2>&1; then
   apt-get update
   apt-get install -y --no-install-recommends curl
 fi
+NVM_VERSION=$(curl -fsSL https://api.github.com/repos/nvm-sh/nvm/releases/latest \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')
+NVM_VERSION=${NVM_VERSION#v}
+printf 'Installing nvm v%s from the latest official GitHub release\n' "$NVM_VERSION"
 HOME="$PROFILE_HOME" NVM_DIR="$NVM_DIR" NVM_VERSION="$NVM_VERSION" \
   NODE_VERSION="$NODE_VERSION" PNPM_VERSION="$PNPM_VERSION" \
   ANGULAR_CLI_VERSION="$ANGULAR_CLI_VERSION" bash -euo pipefail -c '

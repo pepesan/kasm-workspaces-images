@@ -255,6 +255,11 @@ RUN mkdir -p /home/kasm-default-profile/docker && \
     chown -R 1000:0 /home/kasm-default-profile/docker
 # ===============================================================================
 
+# Actualizar los paquetes de todos los repositorios APT una vez instaladas
+# las herramientas (incluidos los repos oficiales de Docker, Mozilla y Trivy).
+RUN apt-get update && \
+    apt-get upgrade -y
+
 # ====== CLEANUP ======
 RUN bash ${INST_DIR}/ubuntu/install/cleanup/cleanup.sh 2>/dev/null || \
     apt-get clean && \
@@ -296,3 +301,20 @@ WORKDIR $HOME
 USER 1000
 
 CMD ["--tail-log"]
+
+# Trust XFCE desktop launchers after the profile has been copied to kasm-user.
+# Keep this integration at the end so prior application and package layers stay cached.
+USER root
+COPY ./scripts/resolute-desktop-dind/trust_desktop_launchers.sh /usr/local/bin/trust_desktop_launchers.sh
+RUN chmod 755 /usr/local/bin/trust_desktop_launchers.sh && \
+    if [ -d /home/kasm-default-profile/.cache ]; then \
+      chown -R 1000:0 /home/kasm-default-profile/.cache && \
+      chmod -R u+rwX /home/kasm-default-profile/.cache; \
+    fi && \
+    sed -i '/^exec "\$@"$/i /usr/local/bin/trust_desktop_launchers.sh' \
+      /dockerstartup/kasm_default_profile.sh && \
+    grep -q '^/usr/local/bin/trust_desktop_launchers.sh$' \
+      /dockerstartup/kasm_default_profile.sh && \
+    sed -i '/^# Mount \/tmp (conditionally)$/,/^fi$/d' /usr/local/bin/dind && \
+    ! grep -q 'mount -t tmpfs none /tmp' /usr/local/bin/dind
+USER 1000

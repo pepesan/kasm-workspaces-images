@@ -32,6 +32,8 @@ RUN set -eux; \
     for SCRIPT in $INST_SCRIPTS; do bash "${INST_DIR}${SCRIPT}"; done; \
     apt-get update; \
     apt-get install -y --no-install-recommends python3 python3-venv; \
+    apt-get update; \
+    apt-get upgrade -y; \
     python3 -m venv /opt/jupyter; \
     /opt/jupyter/bin/pip install --no-cache-dir notebook ipykernel pandas matplotlib openpyxl scipy scikit-learn; \
     JUPYTER_ICON="$(find /opt/jupyter/share/icons -type f -path '*/hicolor/scalable/apps/notebook.svg' -print -quit)"; \
@@ -69,3 +71,20 @@ ENV HOME=/home/kasm-user
 WORKDIR $HOME
 USER 1000
 CMD ["--tail-log"]
+
+# Trust XFCE desktop launchers after the profile has been copied to kasm-user.
+# Keep this integration at the end so prior application and package layers stay cached.
+USER root
+COPY ./scripts/resolute-desktop-dind/trust_desktop_launchers.sh /usr/local/bin/trust_desktop_launchers.sh
+RUN chmod 755 /usr/local/bin/trust_desktop_launchers.sh && \
+    if [ -d /home/kasm-default-profile/.cache ]; then \
+      chown -R 1000:0 /home/kasm-default-profile/.cache && \
+      chmod -R u+rwX /home/kasm-default-profile/.cache; \
+    fi && \
+    sed -i '/^exec "\$@"$/i /usr/local/bin/trust_desktop_launchers.sh' \
+      /dockerstartup/kasm_default_profile.sh && \
+    grep -q '^/usr/local/bin/trust_desktop_launchers.sh$' \
+      /dockerstartup/kasm_default_profile.sh && \
+    sed -i '/^# Mount \/tmp (conditionally)$/,/^fi$/d' /usr/local/bin/dind && \
+    ! grep -q 'mount -t tmpfs none /tmp' /usr/local/bin/dind
+USER 1000

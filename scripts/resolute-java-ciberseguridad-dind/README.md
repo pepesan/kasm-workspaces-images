@@ -14,14 +14,20 @@ las herramientas de análisis, sin depender de ningún servicio externo.
 
 - **JDKs LTS** (8/11/17/21/25, vía `.deb` oficiales de Resolute) y **SDKMAN**
   con Maven, Gradle y las mismas versiones LTS (21 por defecto)
-- **IntelliJ IDEA** (build unificado) — última release
-- **OWASP ZAP** — última release
-- **Trivy** — última release (escáner de vulnerabilidades: imágenes,
+- **IntelliJ IDEA** (build unificado) — última release disponible al construir
+- **OWASP ZAP** — última release estable disponible al construir
+- **Trivy** — última versión del repositorio oficial al construir (escáner de vulnerabilidades: imágenes,
   filesystem, IaC, dependencias; solo CLI, sin interfaz gráfica)
 - **Firefox** (repositorio oficial Mozilla, sin snap), Chrome y Chromium
 - **Docker-in-Docker (DinD)** — `docker`, `docker compose`
 - Repositorio de ejemplos clonado en `~/spring-boot-ejemplos-basicos-ciberseguridad`
   (incluye su propio `docker/compose.yaml`, copiado a `~/docker/compose.yaml`)
+- Repositorio actualizado `~/docker-twitch`, con el laboratorio Jenkins
+  `compose/08_jenkins_pipeline_completo` (se puede lanzar con
+  `~/launch_docker_twitch.sh 08`)
+
+La construcción usa `--pull --no-cache`, actualiza los paquetes APT de Ubuntu
+y resuelve las versiones estables actuales de ZAP, IntelliJ IDEA y Trivy.
 
 ## Juice Shop + SonarQube (`~/docker/compose.yaml`)
 

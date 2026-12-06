@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-IMAGE="pepesan/mi-ubuntu-resolute-kasm-jupyter-dind:1.3"
+IMAGE="pepesan/mi-ubuntu-resolute-kasm-jupyter-dind:1.5"
 VNC_PASSWORD="${VNC_PASSWORD:-kasm123}"
 PORT="${PORT:-6914}"
 CONTAINER_NAME="${CONTAINER_NAME:-kasm-resolute-jupyter-dind-test}"

@@ -7,7 +7,7 @@ set -e
 # ============================================
 DOCKER_USER="pepesan"          # ← Tu username de Docker Hub
 IMAGE_NAME="${DOCKER_USER}/mi-ubuntu-resolute-kasm-python"
-IMAGE_TAG="1.2"
+IMAGE_TAG="1.4"
 BASE_TAG="1.20"
 BASE_IMAGE="pepesan/core-ubuntu-resolute"
 DOCKERFILE="dockerfile-kasm-ubuntu-resolute-desktop-python"
@@ -35,6 +35,7 @@ cd "${SCRIPT_DIR}/../.."
 
 # Construir
 docker build \
+  --pull \
   --build-arg BASE_TAG="${BASE_TAG}" \
   --build-arg BASE_IMAGE="${BASE_IMAGE}" \
   --build-arg USER_PASSWORD="${USER_PASSWORD}" \

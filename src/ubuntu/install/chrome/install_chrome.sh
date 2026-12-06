@@ -118,6 +118,35 @@ else
 EOL
 fi
 
+# Xfce's application menu launches the default browser through
+# `exo-open --launch WebBrowser`, which resolves to `sensible-browser` and
+# then `/usr/bin/x-www-browser`. Replace the distro wrapper with the exact
+# executable installed above so the menu does not depend on a stale
+# alternatives symlink or a missing `google-chrome-stable` command.
+CHROME_BIN="$(command -v google-chrome)"
+test -x "$CHROME_BIN"
+cat > /usr/bin/x-www-browser <<'BROWSER_WRAPPER'
+#!/usr/bin/env bash
+exec /usr/bin/google-chrome "$@"
+BROWSER_WRAPPER
+chmod 755 /usr/bin/x-www-browser
+
+for HELPERS_FILE in /etc/xdg/xfce4/helpers.rc "$HOME/.config/xfce4/helpers.rc"; do
+  mkdir -p "$(dirname "$HELPERS_FILE")"
+  if [ -f "$HELPERS_FILE" ] && grep -q '^WebBrowser=' "$HELPERS_FILE"; then
+    sed -i 's/^WebBrowser=.*/WebBrowser=debian-sensible-browser/' "$HELPERS_FILE"
+  else
+    echo 'WebBrowser=debian-sensible-browser' >> "$HELPERS_FILE"
+  fi
+done
+
+test -x /usr/bin/exo-open
+test -x /usr/bin/sensible-browser
+test -x /usr/bin/x-www-browser
+grep -q '^X-XFCE-Binaries=sensible-browser;' \
+  /usr/share/xfce4/helpers/debian-sensible-browser.desktop
+grep -q '^exec /usr/bin/google-chrome ' /usr/bin/x-www-browser
+
 mkdir -p /etc/opt/chrome/policies/managed/
 cat >>/etc/opt/chrome/policies/managed/default_managed_policy.json <<EOL
 {"CommandLineFlagSecurityWarningsEnabled": false, "DefaultBrowserSettingEnabled": false, "PrivacySandboxPromptEnabled": false}

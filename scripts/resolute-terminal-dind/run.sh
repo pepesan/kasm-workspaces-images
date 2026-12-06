@@ -7,7 +7,7 @@ set -e
 # ============================================
 DOCKER_USER="pepesan"
 IMAGE_NAME="${DOCKER_USER}/mi-ubuntu-resolute-kasm-terminal-dind"
-IMAGE_TAG="1.4"
+IMAGE_TAG="1.5"
 VNC_PASSWORD="sta3war2"
 PORT=6920
 CONTAINER_NAME="kasm-terminal-dind-resolute-test"
