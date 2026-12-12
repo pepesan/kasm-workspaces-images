@@ -300,6 +300,14 @@ ENV HOME /home/kasm-user
 WORKDIR $HOME
 USER 1000
 
+# Instalar VS Code como la última aplicación de la imagen para conservar en
+# caché todas las capas previas. El instalador descarga el paquete Stable
+# directamente del endpoint oficial de Microsoft y crea su propio lanzador.
+USER root
+COPY ./scripts/resolute-java-ciberseguridad-dind/install_vscode.sh /tmp/install_vscode.sh
+RUN bash /tmp/install_vscode.sh && rm -f /tmp/install_vscode.sh
+USER 1000
+
 CMD ["--tail-log"]
 
 # Trust XFCE desktop launchers after the profile has been copied to kasm-user.
@@ -310,6 +318,10 @@ RUN chmod 755 /usr/local/bin/trust_desktop_launchers.sh && \
     if [ -d /home/kasm-default-profile/.cache ]; then \
       chown -R 1000:0 /home/kasm-default-profile/.cache && \
       chmod -R u+rwX /home/kasm-default-profile/.cache; \
+    fi && \
+    if [ -d /home/kasm-user/.cache ]; then \
+      chown -R 1000:0 /home/kasm-user/.cache && \
+      chmod -R u+rwX /home/kasm-user/.cache; \
     fi && \
     sed -i '/^exec "\$@"$/i /usr/local/bin/trust_desktop_launchers.sh' \
       /dockerstartup/kasm_default_profile.sh && \

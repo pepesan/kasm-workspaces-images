@@ -15,6 +15,7 @@ las herramientas de análisis, sin depender de ningún servicio externo.
 - **JDKs LTS** (8/11/17/21/25, vía `.deb` oficiales de Resolute) y **SDKMAN**
   con Maven, Gradle y las mismas versiones LTS (21 por defecto)
 - **IntelliJ IDEA** (build unificado) — última release disponible al construir
+- **Visual Studio Code** — última versión Stable oficial, con acceso directo e icono propio en el escritorio
 - **OWASP ZAP** — última release estable disponible al construir
 - **Trivy** — última versión del repositorio oficial al construir (escáner de vulnerabilidades: imágenes,
   filesystem, IaC, dependencias; solo CLI, sin interfaz gráfica)
@@ -26,8 +27,10 @@ las herramientas de análisis, sin depender de ningún servicio externo.
   `compose/08_jenkins_pipeline_completo` (se puede lanzar con
   `~/launch_docker_twitch.sh 08`)
 
-La construcción usa `--pull --no-cache`, actualiza los paquetes APT de Ubuntu
-y resuelve las versiones estables actuales de ZAP, IntelliJ IDEA y Trivy.
+La construcción usa `--pull` y conserva la caché de capas anteriores; VS Code
+se instala en la última capa de aplicaciones. La imagen actualiza los paquetes
+APT de Ubuntu y resuelve las versiones estables actuales de ZAP, IntelliJ IDEA,
+Trivy y VS Code.
 
 ## Juice Shop + SonarQube (`~/docker/compose.yaml`)
 
